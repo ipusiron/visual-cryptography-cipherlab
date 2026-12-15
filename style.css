@@ -428,6 +428,33 @@ section p {
     flex-direction: column;
     align-items: stretch;
   }
+  /* 数値欄の既定幅に押されて、ラベルが1文字ずつ折り返されるのを防ぐ。 */
+  .controls .label-with-help {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .controls .label-with-help input {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+  }
+  .controls > .help-icon { align-self: flex-end; }
+  .controls .tooltip,
+  .file-label-with-help .tooltip {
+    left: auto;
+    right: 0;
+    transform: none;
+    max-width: min(300px, 100vw - 96px);
+  }
+  .controls .tooltip::after,
+  .file-label-with-help .tooltip::after {
+    left: auto;
+    right: 4px;
+    transform: none;
+  }
+  .controls .help-icon:hover,
+  .file-label-with-help .help-icon:hover { transform: none; }
 }
 
 /* 言語切り替えボタン（ヘッダー右上） */

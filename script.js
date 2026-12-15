@@ -82,16 +82,33 @@ function renderShares(bin,w,h){
   ctxB.putImageData(imgB,0,0);
 }
 
+// 画像の読み込み中に入力を変えたり再実行したら、以前の結果・エラーを破棄する。
+let shareVersion = 0;
+function invalidateShares(){
+  shareVersion++;
+  setDownloadsEnabled(false);
+  for(const canvas of [shareA, shareB]){
+    canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+  }
+}
+encInput.addEventListener('change', invalidateShares);
+threshEl.addEventListener('input', invalidateShares);
+
 btnGen?.addEventListener('click',async()=>{
+  invalidateShares();
+  const version = shareVersion;
   const file=encInput?.files?.[0];
   if(!file) return alert(t('msg.needUpload'));
   try{
     const img=await loadImage(file);
+    if(version !== shareVersion) return;
     const thr=Number.isFinite(+threshEl.value)?+threshEl.value:128;
     const {w,h,bin}=toBinarized(img,thr);
     renderShares(bin,w,h);
     setDownloadsEnabled(true);
   }catch(e){
+    if(version !== shareVersion) return;
+    invalidateShares();
     alert(t('msg.loadFail'));
   }
 });
@@ -128,11 +145,22 @@ function loadAsCanvas(file){
   });
 }
 
+let overlayVersion = 0;
+function invalidateOverlay(){
+  overlayVersion++;
+  overlay.getContext('2d').clearRect(0, 0, overlay.width, overlay.height);
+}
+for(const field of [decA, decB]) field.addEventListener('change', invalidateOverlay);
+for(const field of [offx, offy]) field.addEventListener('input', invalidateOverlay);
+
 btnOverlay?.addEventListener('click',async()=>{
+  invalidateOverlay();
+  const version = overlayVersion;
   const fA=decA?.files?.[0],fB=decB?.files?.[0];
   if(!fA||!fB) return alert(t('msg.needBoth'));
   try{
     const [cA,cB]=await Promise.all([loadAsCanvas(fA),loadAsCanvas(fB)]);
+    if(version !== overlayVersion) return;
     const W=Math.max(cA.width,cB.width),H=Math.max(cA.height,cB.height);
     overlay.width=W;overlay.height=H;
     const ctx=overlay.getContext('2d');
@@ -142,6 +170,8 @@ btnOverlay?.addEventListener('click',async()=>{
     ctx.drawImage(cB,(+offx.value||0),(+offy.value||0));
     ctx.globalCompositeOperation='source-over';
   }catch(e){
+    if(version !== overlayVersion) return;
+    invalidateOverlay();
     alert(t('msg.overlayFail'));
   }
 });
